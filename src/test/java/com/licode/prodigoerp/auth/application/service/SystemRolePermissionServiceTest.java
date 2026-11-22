@@ -6,6 +6,7 @@ import com.licode.prodigoerp.auth.application.port.output.PermissionPersistenceP
 import com.licode.prodigoerp.auth.application.port.output.RolePersistencePort;
 import com.licode.prodigoerp.auth.domain.model.Permission;
 import com.licode.prodigoerp.auth.domain.model.Role;
+import com.licode.prodigoerp.common.exception.NotFoundException;
 import com.licode.prodigoerp.common.shared.application.output.CurrentUserPort;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -132,8 +133,32 @@ class SystemRolePermissionServiceTest {
             permissionIds.removeAll(assignSysPermissionsRoleCmd.permissionIds());
 
             assertEquals(4, expectedPermissions.size());
-            assertEquals(2, permissionPort.findAllByIds(toAssignIds).size()); //toAssign
+            assertEquals(2, permissionPort.findAllByIds(toAssignIds).size()); // toAssign
             assertEquals(1, permissionIds.size()); // toRevoke
+            assertNotNull(actual);
+            assertFalse(expectedPermissions.isEmpty());
+            assertFalse(permissionIds.isEmpty());
+        }
+
+        @Test
+        void shouldThrowExceptionWhenRoleNotFound() {
+            when(rolePort.findSystemRole(roleId)).thenReturn(Optional.empty());
+
+            NotFoundException ex = assertThrows(NotFoundException.class,
+                    () -> systemRolePermissionService.sync(roleId, assignSysPermissionsRoleCmd));
+
+            assertEquals("Role not found with id: " + roleId, ex.getMessage());
+        }
+
+        @Test
+        void shouldThrowExceptionWhenPermissionNotFound() {
+            when(rolePort.findSystemRole(roleId)).thenReturn(Optional.of(new Role()));
+//            when(permissionPort.findById(UUID.randomUUID())).thenReturn(Optional.empty());
+
+            NotFoundException ex = assertThrows(NotFoundException.class,
+                    () -> systemRolePermissionService.sync(roleId, assignSysPermissionsRoleCmd));
+
+            assertEquals("Permissions not found: " + requestedPermissionsIds, ex.getMessage());
         }
     }
 }
